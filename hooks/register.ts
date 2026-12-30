@@ -1,0 +1,145 @@
+import type { EngineInterface, Register } from 'claude-code'
+
+const LANGUAGES = ['es', 'en', 'it', 'pt'] as const
+type Language = (typeof LANGUAGES)[number]
+
+const english = {
+  opening: 'Opening the microphone…',
+  recording: '● Recording · Alt+Z to finish',
+  transcribing: 'Transcribing…',
+  silence: 'No speech heard',
+  busy: 'Another session is already recording',
+  notReady: 'TinyASR is not installed yet: run /dictate setup',
+  installing: 'Installing TinyASR (about 70 MB)…',
+  installed: 'TinyASR is ready. Press Alt+Z and speak.',
+  failed: 'Dictation failed',
+  usage: 'Usage: /dictate [es|en|it|pt|setup]',
+}
+const spanish: typeof english = {
+  opening: 'Abriendo el micrófono…',
+  recording: '● Grabando · Alt+Z para terminar',
+  transcribing: 'Transcribiendo…',
+  silence: 'No se oyó nada',
+  busy: 'Otra sesión ya está grabando',
+  notReady: 'TinyASR no está instalado todavía: use /dictate setup',
+  installing: 'Instalando TinyASR (unos 70 MB)…',
+  installed: 'TinyASR está listo. Presione Alt+Z y hable.',
+  failed: 'Falló el dictado',
+  usage: 'Uso: /dictate [es|en|it|pt|setup]',
+}
+
+let language: Language = 'en'
+// `starting` ignores a second press until the microphone is open.
+let phase: 'idle' | 'starting' | 'recording' | 'transcribing' | 'installing' = 'idle'
+
+const words = () => (language === 'es' ? spanish : english)
+const toLanguage = (value: unknown) => LANGUAGES.find(one => one === value)
+
+// Lives until the second press ends the recording and the text arrives.
+const record = async ($: EngineInterface) => {
+  phase = 'starting'
+  $.ui.status(words().opening)
+  let text = ''
+  let problem = ''
+
+  try {
+    const child = $.process.spawn({
+      argv: ['bash', `${$.plugin.root}/scripts/dictate.sh`, 'record', language],
+    })
+    let step = await child.next()
+    for (; !step.done; step = await child.next()) {
+      const piece = step.value
+      if (piece.stream === 'stdout') text += piece.text
+      else if (phase === 'starting' && piece.text.includes('recording')) {
+        phase = 'recording'
+        $.ui.status(`${words().recording} (${language})`)
+      } else problem += piece.text
+    }
+
+    const code = step.value?.code
+    if (code === 3) $.ui.toast(words().notReady)
+    else if (code === 4) $.ui.toast(words().silence)
+    else if (code === 5) $.ui.toast(words().busy)
+    else if (code !== 0) $.ui.toast(`${words().failed}: ${problem.trim().slice(-300)}`)
+    else {
+      const { isFilled } = await $.prompt.fill({ text: `${text.trim()} `, mode: 'insert' })
+      // A dialog was open: show the text rather than lose it.
+      if (!isFilled) $.ui.log(text.trim())
+    }
+  } catch (error) {
+    $.ui.toast(`${words().failed}: ${String(error)}`)
+  } finally {
+    phase = 'idle'
+    $.ui.status(undefined)
+  }
+}
+
+const stop = async ($: EngineInterface) => {
+  phase = 'transcribing'
+  $.ui.status(words().transcribing)
+  try {
+    await $.process.run(['bash', `${$.plugin.root}/scripts/dictate.sh`, 'stop'])
+  } catch (error) {
+    $.ui.toast(`${words().failed}: ${String(error)}`)
+  }
+}
+
+const toggle = ($: EngineInterface) => {
+  if (phase === 'idle') void record($)
+  else if (phase === 'recording') void stop($)
+}
+
+const install = async ($: EngineInterface) => {
+  phase = 'installing'
+  $.ui.status(words().installing)
+  try {
+    const { exitCode, stderr } = await $.process.run(
+      ['bash', `${$.plugin.root}/scripts/setup.sh`],
+      { timeoutMs: 600_000 },
+    )
+    return exitCode === 0 ? words().installed : `${words().failed}: ${stderr.trim().slice(-600)}`
+  } catch (error) {
+    return `${words().failed}: ${String(error)}`
+  } finally {
+    phase = 'idle'
+    $.ui.status(undefined)
+  }
+}
+
+export const register: Register = (on, options) => {
+  language = toLanguage(options.language) ?? 'en'
+
+  on('session.start', async ($, e, next) => {
+    await $.command.register({
+      name: 'dictate',
+      aliases: ['dictar'],
+      description: 'Dictate with TinyASR, on this computer (also Alt+Z)',
+      argumentHint: '[es|en|it|pt|setup]',
+      immediate: true,
+      isTerminalOnly: true,
+    })
+
+    return next(e)
+  })
+
+  on('command.run', { command: 'dictate' }, async ($, e) => {
+    const wanted = e.args.trim()
+
+    if (wanted === 'setup') return phase === 'idle' ? { text: await install($) } : {}
+    if (wanted !== '') {
+      const chosen = toLanguage(wanted)
+      if (!chosen) return { text: words().usage }
+      if (phase === 'idle') language = chosen
+    }
+    toggle($)
+
+    return {}
+  })
+
+  // Answers at once: a key waits 50 ms at most, so the work runs on its own.
+  on('ui.key', { component: 'Prompt', key: 'z', meta: true }, $ => {
+    toggle($)
+
+    return {}
+  })
+}

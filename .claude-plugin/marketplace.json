@@ -1,0 +1,13 @@
+{
+  "name": "tinyasr-dictate",
+  "description": "Local voice dictation for Claude Code, with TinyASR",
+  "owner": {
+    "name": "crojasaragonez"
+  },
+  "plugins": [
+    {
+      "name": "tinyasr-dictate",
+      "source": "./"
+    }
+  ]
+}

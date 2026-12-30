@@ -1,0 +1,33 @@
+{
+  "name": "tinyasr-dictate",
+  "version": "0.1.0",
+  "description": "Local voice dictation for Claude Code on Linux: press Alt+Z, speak, and TinyASR writes the text in your prompt",
+  "author": {
+    "name": "crojasaragonez",
+    "url": "https://github.com/crojasaragonez"
+  },
+  "homepage": "https://github.com/crojasaragonez/claude-tinyasr",
+  "repository": "https://github.com/crojasaragonez/claude-tinyasr",
+  "license": "MIT",
+  "keywords": [
+    "voice",
+    "dictation",
+    "speech-to-text",
+    "tinyasr",
+    "linux"
+  ],
+  "userConfig": {
+    "language": {
+      "type": "string",
+      "title": "Dictation language",
+      "description": "The language you speak: es, en, it or pt",
+      "options": [
+        "es",
+        "en",
+        "it",
+        "pt"
+      ],
+      "default": "en"
+    }
+  }
+}
