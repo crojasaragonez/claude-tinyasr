@@ -2,7 +2,7 @@
 
 [Español](README.es.md)
 
-Talk to [Claude Code](https://code.claude.com) instead of typing. Press **Alt+Z**, speak, press **Alt+Z** again, and the text appears in your prompt. Nothing is sent until you press Enter.
+Talk to [Claude Code](https://code.claude.com) instead of typing. Press **Alt+Z** (**Option+Z** on a Mac), speak, press it again, and the text appears in your prompt. Nothing is sent until you press Enter.
 
 Speech is turned into text on your own computer by [TinyASR](https://github.com/dkaraush/tinyasr), a small open-source model. Your audio is not uploaded, and each recording is deleted once it has been transcribed. The text you send goes to Claude like anything you type.
 
@@ -10,12 +10,12 @@ Speech is turned into text on your own computer by [TinyASR](https://github.com/
 
 ## Requirements
 
-- **Linux with PipeWire.** macOS and Windows are not supported for now.
+- **Linux with PipeWire**, or a **Mac with an Apple chip** (M1 or later) and macOS 12 or later. Intel Macs and Windows are not supported.
 - **Claude Code** in a terminal. Tested with version 2.1.358.
 - **[uv](https://docs.astral.sh/uv/)**, or Python 3.11 to 3.14 with `venv`.
-- The commands `pw-record` and `curl`. `pw-record` comes with PipeWire, on some distributions in a separate package (`pipewire-bin` on Debian and Ubuntu, `pipewire-utils` on Fedora, `pipewire-tools` on openSUSE).
+- On Linux, the commands `pw-record` and `curl`. `pw-record` comes with PipeWire, on some distributions in a separate package (`pipewire-bin` on Debian and Ubuntu, `pipewire-utils` on Fedora, `pipewire-tools` on openSUSE).
 
-Tested on openSUSE Tumbleweed with KDE's Konsole. Reports from other systems are welcome.
+Tested on openSUSE Tumbleweed with KDE's Konsole. Mac support is new and has not been tried yet with a real microphone. Reports from other systems are welcome.
 
 ## Install
 
@@ -33,13 +33,13 @@ Tested on openSUSE Tumbleweed with KDE's Konsole. Reports from other systems are
    /dictate setup
    ```
 
-3. Press **Alt+Z** and speak.
+3. Press **Alt+Z** and speak. On a Mac, the first time, allow your terminal to use the microphone when macOS asks.
 
 ## Use
 
 | Action | How |
 |---|---|
-| Start or stop recording | **Alt+Z** or `/dictate` |
+| Start or stop recording | **Alt+Z** (**Option+Z** on a Mac) or `/dictate` |
 | Record in another language for the rest of the session | `/dictate es`, `en`, `it` or `pt` |
 | Change the default language | the "Dictation language" option in `/config` |
 
@@ -50,6 +50,7 @@ English and Spanish are the languages we have tried. Italian and Portuguese come
 ## Problems
 
 - **Alt+Z does nothing:** your terminal or desktop may be using that shortcut. Use `/dictate`, or change `key: 'z'` in `hooks/register.ts` in your own copy.
+- **"No sound from the microphone" on a Mac:** in System Settings → Privacy & Security → Microphone, allow your terminal app, then restart it.
 - **"No speech heard":** check that the right microphone is the default one in your system's sound settings.
 - **"TinyASR is not installed yet":** run `/dictate setup`.
 
@@ -63,9 +64,9 @@ Then delete the model: `rm -r ~/.local/share/claude-tinyasr`
 
 ## How it works
 
-`hooks/register.ts` is a Claude Code mod that listens for the key and writes the text in the prompt. `scripts/dictate.sh` records with `pw-record`, and `scripts/transcribe.py` runs the model on the CPU. `scripts/setup.sh` downloads a fixed revision of the model and checks each file's SHA-256.
+`hooks/register.ts` is a Claude Code mod that listens for the key and writes the text in the prompt. `scripts/dictate.sh` records with `pw-record` on Linux and with `scripts/record.py` on a Mac, and `scripts/transcribe.py` runs the model on the CPU. `scripts/setup.sh` downloads a fixed revision of the model and checks each file's SHA-256.
 
-To work on it, run `claude --plugin-dir .` in this folder. `claude plugin test .` runs the tests.
+To work on it, run `claude --plugin-dir .` in this folder. `claude plugin test .` runs the tests of the mod, and `tests/e2e.sh <16 kHz mono wav> <language> <word it says>` runs the real scripts and model without a microphone.
 
 ## Credits and licenses
 
@@ -73,3 +74,4 @@ The code in this repository is under the [MIT license](LICENSE). It does not inc
 
 - [TinyASR](https://github.com/dkaraush/tinyasr), the original model and library: GPL-3.0-or-later.
 - [TinyASR for LiteRT](https://huggingface.co/litert-community/TinyASR), the version used here: listed as Apache-2.0.
+- [sounddevice](https://github.com/spatialaudio/python-sounddevice), used to record on a Mac: MIT.

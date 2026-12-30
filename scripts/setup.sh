@@ -16,9 +16,25 @@ a9a1fd7c5406ff8c72683b4d3cabf8ccea0c0bdf1928711a708dd262e1b1cda8  en-es-it-pt/jo
 c11aaa64c5576ddd6435a56c0cba8dc53fd495e5761d79af9d8ae7b7e6a7e2d1  en-es-it-pt/tokens.json
 '
 
-[ "$(uname -s)" = Linux ] || { echo "Only Linux is supported for now." >&2; exit 1; }
+packages=("numpy>=2,<3" "ai-edge-litert==2.5.0")
+case "$(uname -s)" in
+  Linux) needed="pw-record curl setpriv timeout sha256sum" ;;
+  Darwin)
+    # TinyASR's runtime has no packages for Intel Macs.
+    [ "$(uname -m)" = arm64 ] || { echo "A Mac with an Apple chip is needed." >&2; exit 1; }
+    needed="curl shasum"
+    packages+=("sounddevice==0.5.6")
+    ;;
+  *) echo "Only Linux and macOS are supported." >&2; exit 1 ;;
+esac
+
+matches() { # <sha256> <file>
+  if command -v sha256sum >/dev/null; then echo "$1  $2" | sha256sum --check --status 2>/dev/null
+  else echo "$1  $2" | shasum -a 256 --check --status 2>/dev/null; fi
+}
+
 missing=()
-for command in pw-record curl setpriv timeout sha256sum; do
+for command in $needed; do
   command -v "$command" >/dev/null || missing+=("$command")
 done
 if [ ${#missing[@]} -gt 0 ]; then
@@ -32,24 +48,25 @@ rm -f .ready
 
 if command -v uv >/dev/null; then
   uv venv -q --allow-existing --python 3.12 venv
-  uv pip install -q --python venv/bin/python "numpy>=2,<3" "ai-edge-litert==2.5.0"
+  uv pip install -q --python venv/bin/python "${packages[@]}"
 else
   python3 -c 'import sys; sys.exit(not (3, 11) <= sys.version_info[:2] <= (3, 14))' ||
     { echo "Python 3.11 to 3.14 is needed, or uv (https://docs.astral.sh/uv/)." >&2; exit 1; }
   python3 -m venv venv
-  venv/bin/python -m pip install -q "numpy>=2,<3" "ai-edge-litert==2.5.0"
+  venv/bin/python -m pip install -q "${packages[@]}"
 fi
 
 while read -r sum file; do
   [ -n "$file" ] || continue
-  echo "$sum  $file" | sha256sum --check --status 2>/dev/null && continue
+  matches "$sum" "$file" && continue
   echo "Downloading $file"
   curl -fsSL --retry 3 -o "$file.part" "$base/$file"
-  echo "$sum  $file.part" | sha256sum --check --status ||
+  matches "$sum" "$file.part" ||
     { rm -f "$file.part"; echo "Checksum mismatch: $file" >&2; exit 1; }
   mv "$file.part" "$file"
 done <<< "$checksums"
 
 venv/bin/python -c 'import numpy, ai_edge_litert.interpreter'
+[ "$(uname -s)" != Darwin ] || venv/bin/python -c 'import sounddevice'
 touch .ready
 echo "TinyASR is ready in $data"

@@ -69,3 +69,10 @@ test('an unknown language records nothing', async ($, on) => {
   expect(text).toContain('/dictate')
   expect(seen.argv).toEqual([])
 })
+
+test('a microphone without permission says where to allow it', async ($, on) => {
+  const { seen, ended } = engine(on, '', 6)
+  await $.command.run(dictate('en'))
+  await ended
+  expect(seen.toasts[0]).toContain('Microphone')
+})
