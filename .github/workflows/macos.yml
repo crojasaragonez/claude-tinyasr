@@ -1,0 +1,18 @@
+name: macOS
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  e2e:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: say -o speech.wav --file-format=WAVE --data-format=LEI16@16000 "I would like to have potatoes and carrots for dinner."
+      - run: tests/e2e.sh speech.wav en potatoes

@@ -6,6 +6,7 @@ type Language = (typeof LANGUAGES)[number]
 const english = {
   opening: 'Opening the microphone…',
   recording: '● Recording · Alt+Z to finish',
+  noSound: 'No sound from the microphone. On a Mac: System Settings → Privacy & Security → Microphone, allow your terminal and restart it',
   transcribing: 'Transcribing…',
   silence: 'No speech heard',
   busy: 'Another session is already recording',
@@ -18,6 +19,7 @@ const english = {
 const spanish: typeof english = {
   opening: 'Abriendo el micrófono…',
   recording: '● Grabando · Alt+Z para terminar',
+  noSound: 'No llega sonido del micrófono. En Mac: Ajustes del Sistema → Privacidad y seguridad → Micrófono, permita su terminal y reiníciela',
   transcribing: 'Transcribiendo…',
   silence: 'No se oyó nada',
   busy: 'Otra sesión ya está grabando',
@@ -31,6 +33,8 @@ const spanish: typeof english = {
 let language: Language = 'en'
 // `starting` ignores a second press until the microphone is open.
 let phase: 'idle' | 'starting' | 'recording' | 'transcribing' | 'installing' = 'idle'
+
+let isMac = false
 
 const words = () => (language === 'es' ? spanish : english)
 const toLanguage = (value: unknown) => LANGUAGES.find(one => one === value)
@@ -60,6 +64,7 @@ const record = async ($: EngineInterface) => {
     if (code === 3) $.ui.toast(words().notReady)
     else if (code === 4) $.ui.toast(words().silence)
     else if (code === 5) $.ui.toast(words().busy)
+    else if (code === 6) $.ui.toast(words().noSound, { timeoutMs: 12_000 })
     else if (code !== 0) $.ui.toast(`${words().failed}: ${problem.trim().slice(-300)}`)
     else {
       const { isFilled } = await $.prompt.fill({ text: `${text.trim()} `, mode: 'insert' })
@@ -110,6 +115,7 @@ export const register: Register = (on, options) => {
   language = toLanguage(options.language) ?? 'en'
 
   on('session.start', async ($, e, next) => {
+    isMac = (await $.session.info()).platform === 'macos'
     await $.command.register({
       name: 'dictate',
       aliases: ['dictar'],
@@ -138,6 +144,14 @@ export const register: Register = (on, options) => {
 
   // Answers at once: a key waits 50 ms at most, so the work runs on its own.
   on('ui.key', { component: 'Prompt', key: 'z', meta: true }, $ => {
+    toggle($)
+
+    return {}
+  })
+
+  // What Option+Z types on a Mac whose terminal does not send Option as Meta.
+  on('ui.key', { component: 'Prompt', key: 'Ω' }, ($, e, next) => {
+    if (!isMac) return next(e)
     toggle($)
 
     return {}

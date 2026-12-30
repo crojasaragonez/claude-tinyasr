@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-Háblele a [Claude Code](https://code.claude.com) en vez de escribir. Presione **Alt+Z**, hable, presione **Alt+Z** otra vez y el texto aparece en el prompt. Nada se envía hasta que presione Enter.
+Háblele a [Claude Code](https://code.claude.com) en vez de escribir. Presione **Alt+Z** (**Option+Z** en Mac), hable, presiónelo otra vez y el texto aparece en el prompt. Nada se envía hasta que presione Enter.
 
 La voz se convierte en texto en su propia computadora con [TinyASR](https://github.com/dkaraush/tinyasr), un modelo pequeño de código abierto. El audio no se sube a ningún lado y cada grabación se borra después de transcribirla. El texto que usted envía le llega a Claude como cualquier cosa que escriba.
 
@@ -10,12 +10,12 @@ La voz se convierte en texto en su propia computadora con [TinyASR](https://gith
 
 ## Requisitos
 
-- **Linux con PipeWire.** Por ahora no funciona en macOS ni en Windows.
+- **Linux con PipeWire**, o una **Mac con chip de Apple** (M1 o posterior) y macOS 12 o posterior. No funciona en Mac con Intel ni en Windows.
 - **Claude Code** en una terminal. Probado con la versión 2.1.358.
 - **[uv](https://docs.astral.sh/uv/)**, o Python 3.11 a 3.14 con `venv`.
-- Los comandos `pw-record` y `curl`. `pw-record` viene con PipeWire, en algunas distribuciones en un paquete aparte (`pipewire-bin` en Debian y Ubuntu, `pipewire-utils` en Fedora, `pipewire-tools` en openSUSE).
+- En Linux, los comandos `pw-record` y `curl`. `pw-record` viene con PipeWire, en algunas distribuciones en un paquete aparte (`pipewire-bin` en Debian y Ubuntu, `pipewire-utils` en Fedora, `pipewire-tools` en openSUSE).
 
-Probado en openSUSE Tumbleweed con Konsole, de KDE. Si lo prueba en otro sistema, cuéntenos cómo le fue.
+Probado en openSUSE Tumbleweed con Konsole, de KDE. La compatibilidad con Mac es nueva y todavía no se ha probado con un micrófono real. Si lo prueba en otro sistema, cuéntenos cómo le fue.
 
 ## Instalación
 
@@ -33,13 +33,13 @@ Probado en openSUSE Tumbleweed con Konsole, de KDE. Si lo prueba en otro sistema
    /dictate setup
    ```
 
-3. Presione **Alt+Z** y hable.
+3. Presione **Alt+Z** y hable. En Mac, la primera vez, permita que su terminal use el micrófono cuando macOS lo pregunte.
 
 ## Uso
 
 | Acción | Cómo |
 |---|---|
-| Iniciar o detener la grabación | **Alt+Z** o `/dictar` |
+| Iniciar o detener la grabación | **Alt+Z** (**Option+Z** en Mac) o `/dictar` |
 | Grabar en otro idioma por el resto de la sesión | `/dictar es`, `en`, `it` o `pt` |
 | Cambiar el idioma predeterminado | la opción "Dictation language" en `/config` |
 
@@ -50,6 +50,7 @@ Hemos probado español e inglés. El italiano y el portugués vienen en el mismo
 ## Problemas
 
 - **Alt+Z no hace nada:** puede que su terminal o escritorio ya use ese atajo. Use `/dictar`, o cambie `key: 'z'` en `hooks/register.ts` en su propia copia.
+- **"No llega sonido del micrófono" en Mac:** en Ajustes del Sistema → Privacidad y seguridad → Micrófono, permita su terminal y reiníciela.
 - **"No se oyó nada":** revise que el micrófono correcto sea el predeterminado en la configuración de sonido.
 - **"TinyASR no está instalado todavía":** ejecute `/dictate setup`.
 
@@ -63,9 +64,9 @@ Luego borre el modelo: `rm -r ~/.local/share/claude-tinyasr`
 
 ## Cómo funciona
 
-`hooks/register.ts` es un mod de Claude Code que escucha la tecla y escribe el texto en el prompt. `scripts/dictate.sh` graba con `pw-record` y `scripts/transcribe.py` ejecuta el modelo en el procesador. `scripts/setup.sh` descarga una revisión fija del modelo y verifica el SHA-256 de cada archivo.
+`hooks/register.ts` es un mod de Claude Code que escucha la tecla y escribe el texto en el prompt. `scripts/dictate.sh` graba con `pw-record` en Linux y con `scripts/record.py` en Mac, y `scripts/transcribe.py` ejecuta el modelo en el procesador. `scripts/setup.sh` descarga una revisión fija del modelo y verifica el SHA-256 de cada archivo.
 
-Para modificarlo, ejecute `claude --plugin-dir .` en esta carpeta. `claude plugin test .` corre las pruebas.
+Para modificarlo, ejecute `claude --plugin-dir .` en esta carpeta. `claude plugin test .` corre las pruebas del mod, y `tests/e2e.sh <wav mono de 16 kHz> <idioma> <palabra que dice>` prueba los scripts y el modelo reales sin micrófono.
 
 ## Créditos y licencias
 
@@ -73,3 +74,4 @@ El código de este repositorio tiene [licencia MIT](LICENSE). No incluye TinyASR
 
 - [TinyASR](https://github.com/dkaraush/tinyasr), el modelo y la biblioteca originales: GPL-3.0 o posterior.
 - [TinyASR para LiteRT](https://huggingface.co/litert-community/TinyASR), la versión que se usa aquí: publicada como Apache-2.0.
+- [sounddevice](https://github.com/spatialaudio/python-sounddevice), para grabar en Mac: MIT.
