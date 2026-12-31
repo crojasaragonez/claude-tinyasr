@@ -76,3 +76,26 @@ test('a microphone without permission says where to allow it', async ($, on) => 
   await ended
   expect(seen.toasts[0]).toContain('Microphone')
 })
+
+test('the shortcut comes from the options', { options: { shortcut: 'x' } }, async ($, on) => {
+  on('ui.status', () => ({ value: undefined }) as never)
+  on('process.run', () => ({ value: { exitCode: 0, stdout: '', stderr: '' } }) as never)
+  const { text } = await $.command.run(dictate('setup'))
+  expect(text).toContain('Alt+X')
+})
+
+test('on Windows it runs the PowerShell script', async ($, on) => {
+  const argv: string[] = []
+  on('session.start', () => ({ cwd: '/work' }) as never)
+  on('session.info', () => ({ value: { platform: 'windows' } }) as never)
+  on('command.register', () => ({ value: undefined }) as never)
+  on('ui.status', () => ({ value: undefined }) as never)
+  on('process.run', (_, e) => {
+    argv.push(...e.argv)
+    return { value: { exitCode: 0, stdout: '', stderr: '' } } as never
+  })
+  await $.session.start({ surface: 'terminal', isInteractive: true, cwd: '/work' } as never)
+  await $.command.run(dictate('setup'))
+  expect(argv[0]).toBe('powershell.exe')
+  expect(argv[argv.length - 1]).toContain('scripts/setup.ps1')
+})
