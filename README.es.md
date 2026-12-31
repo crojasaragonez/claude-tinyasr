@@ -10,7 +10,7 @@ La voz se convierte en texto en su propia computadora con [TinyASR](https://gith
 
 ## Requisitos
 
-- **Linux con PipeWire**, o una **Mac con chip de Apple** (M1 o posterior) y macOS 12 o posterior. No funciona en Mac con Intel ni en Windows.
+- **Linux con PipeWire**, una **Mac con chip de Apple** (M1 o posterior) y macOS 12 o posterior, o **Windows 10 u 11** (64 bits). No funciona en Mac con Intel.
 - **Claude Code** en una terminal. Probado con la versión 2.1.358.
 - **[uv](https://docs.astral.sh/uv/)**, o Python 3.11 a 3.14 con `venv`.
 - En Linux, los comandos `pw-record` y `curl`. `pw-record` viene con PipeWire, en algunas distribuciones en un paquete aparte (`pipewire-bin` en Debian y Ubuntu, `pipewire-utils` en Fedora, `pipewire-tools` en openSUSE).
@@ -42,6 +42,7 @@ Probado en openSUSE Tumbleweed con Konsole, de KDE. La compatibilidad con Mac es
 | Iniciar o detener la grabación | **Alt+Z** (**Option+Z** en Mac) o `/dictar` |
 | Grabar en otro idioma por el resto de la sesión | `/dictar es`, `en`, `it` o `pt` |
 | Cambiar el idioma predeterminado | la opción "Dictation language" en `/config` |
+| Cambiar el atajo | la opción "Dictation shortcut" en `/config`: Alt con Z, X, Q, A o S |
 
 `/dictate` y `/dictar` hacen lo mismo. Una grabación se detiene sola a los 10 minutos.
 
@@ -49,8 +50,10 @@ Hemos probado español e inglés. El italiano y el portugués vienen en el mismo
 
 ## Problemas
 
-- **Alt+Z no hace nada:** puede que su terminal o escritorio ya use ese atajo. Use `/dictar`, o cambie `key: 'z'` en `hooks/register.ts` en su propia copia.
+- **Alt+Z no hace nada:** puede que su terminal, su escritorio u otro programa ya use ese atajo. Elija otra letra en la opción "Dictation shortcut" en `/config` y reinicie Claude Code, o use `/dictar`.
 - **"No llega sonido del micrófono" en Mac:** en Ajustes del Sistema → Privacidad y seguridad → Micrófono, permita su terminal y reiníciela.
+- **"No llega sonido del micrófono" en Windows:** en Configuración → Privacidad y seguridad → Micrófono, active "Permitir que las aplicaciones de escritorio accedan al micrófono".
+- **"The Python packages do not load" en Windows:** instale [Visual C++ Redistributable](https://aka.ms/vs/17/release/vc_redist.x64.exe) y ejecute `/dictate setup` otra vez.
 - **"No se oyó nada":** revise que el micrófono correcto sea el predeterminado en la configuración de sonido.
 - **"TinyASR no está instalado todavía":** ejecute `/dictate setup`.
 
@@ -60,13 +63,13 @@ Hemos probado español e inglés. El italiano y el portugués vienen en el mismo
 /plugin uninstall tinyasr-dictate
 ```
 
-Luego borre el modelo: `rm -r ~/.local/share/claude-tinyasr`
+Luego borre el modelo: `rm -r ~/.local/share/claude-tinyasr` (el mismo comando sirve en PowerShell)
 
 ## Cómo funciona
 
-`hooks/register.ts` es un mod de Claude Code que escucha la tecla y escribe el texto en el prompt. `scripts/dictate.sh` graba con `pw-record` en Linux y con `scripts/record.py` en Mac, y `scripts/transcribe.py` ejecuta el modelo en el procesador. `scripts/setup.sh` descarga una revisión fija del modelo y verifica el SHA-256 de cada archivo.
+`hooks/register.ts` es un mod de Claude Code que escucha la tecla y escribe el texto en el prompt. `scripts/dictate.sh` graba con `pw-record` en Linux y con `scripts/record.py` en Mac, y `scripts/transcribe.py` ejecuta el modelo en el procesador. En Windows, `scripts/dictate.py` hace las dos cosas, con las funciones de micrófono del propio sistema. `scripts/setup.sh` descarga una revisión fija del modelo y verifica el SHA-256 de cada archivo; en Windows lo hace `scripts/setup.ps1` con la misma lista.
 
-Para modificarlo, ejecute `claude --plugin-dir .` en esta carpeta. `claude plugin test .` corre las pruebas del mod, y `tests/e2e.sh <wav mono de 16 kHz> <idioma> <palabra que dice>` prueba los scripts y el modelo reales sin micrófono.
+Para modificarlo, ejecute `claude --plugin-dir .` en esta carpeta. `claude plugin test .` corre las pruebas del mod, y `tests/e2e.sh <wav mono de 16 kHz> <idioma> <palabra que dice>` prueba los scripts y el modelo reales sin micrófono (`tests\e2e.ps1` en Windows).
 
 ## Créditos y licencias
 
