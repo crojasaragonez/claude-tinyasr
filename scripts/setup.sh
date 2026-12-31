@@ -29,8 +29,8 @@ case "$(uname -s)" in
 esac
 
 matches() { # <sha256> <file>
-  if command -v sha256sum >/dev/null; then echo "$1  $2" | sha256sum --check --status 2>/dev/null
-  else echo "$1  $2" | shasum -a 256 --check --status 2>/dev/null; fi
+  if command -v sha256sum >/dev/null; then echo "$1  $2" | sha256sum --check --status - 2>/dev/null
+  else echo "$1  $2" | shasum -a 256 --check --status - 2>/dev/null; fi
 }
 
 missing=()
